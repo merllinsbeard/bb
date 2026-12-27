@@ -65,6 +65,7 @@ const SUBAGENT_THEN_CRASH_PROMPT_TEXT = "/subagent-then-crash";
 
 const BACKGROUND_COMMAND_PROMPT_TEXT = "/background-command";
 const backgroundCommandsByProcessId = new Map();
+const pendingSampleIds = new Set();
 
 function firstInputText(input) {
   const first = Array.isArray(input) ? input[0] : undefined;
@@ -898,6 +899,19 @@ async function handleRequest(message) {
       }
       respond(id, {});
       runCompaction(params.threadId);
+      return;
+    case "thread/sample":
+      if (script?.sampleNeverAnswers) {
+        pendingSampleIds.add(id);
+        return;
+      }
+      respond(id, { text: script?.sampleText ?? null });
+      return;
+    case "thread/sample/cancel":
+      respond(id, {});
+      if (pendingSampleIds.delete(params.requestId)) {
+        respondError(params.requestId, -32000, "sample cancelled");
+      }
       return;
     case "thread/goal/set": {
       if (!goalsByThreadId.has(params.threadId)) {

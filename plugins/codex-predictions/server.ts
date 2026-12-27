@@ -1,4 +1,5 @@
 import {
+  Environments,
   Hosts,
   Interactions,
   Providers,
@@ -8,19 +9,33 @@ import {
 } from "@get-bb/plugin";
 import { AiServices } from "@get-bb/plugin/experimental";
 import { definePlugin } from "@get-bb/plugin/server";
+import {
+  ComposerPredictions,
+  followOpenThreads,
+} from "bb-plugin-composer-predictions/contract";
 import { CodexAi } from "./src/ai/host-contract.js";
 import { createCodexAiService } from "./src/ai-service.js";
 import { registerAsyncQuestions } from "./src/async-questions.js";
 import { codexExtensionKinds } from "./src/extension-kinds.js";
 import { CODEX_NATIVE_ROOTS_DECLARATION } from "./src/native-roots.js";
-import { Predictions, WATCH_INTERVAL_MS } from "./src/predictions.js";
+import { PredictionRequests } from "./src/prediction-requests.js";
 import { UsageSource } from "./src/usage-contract.js";
 import { createUsageSource } from "./src/usage-source.js";
 
 export default definePlugin({
-  inject: [CodexAi, Hosts, Interactions, Providers, Storage, System, Threads],
-  optional: [AiServices],
-  provides: [UsageSource, Predictions],
+  inject: [
+    CodexAi,
+    Environments,
+    Hosts,
+    Interactions,
+    PredictionRequests,
+    Providers,
+    Storage,
+    System,
+    Threads,
+  ],
+  optional: [AiServices, ComposerPredictions],
+  provides: [UsageSource],
   settings: {
     predictions: {
       type: "boolean",
@@ -48,18 +63,34 @@ export default definePlugin({
     },
   },
   apply(ctx) {
-    const watchedAt = new Map<string, number>();
-    ctx.provide(Predictions, {
-      watch: async ({ threadId }) => {
-        watchedAt.set(threadId, Date.now());
-        return null;
-      },
-    });
     ctx.provide(UsageSource, createUsageSource(ctx));
     ctx.inject([AiServices], ({ aiServices }) => {
       aiServices.register(createCodexAiService(ctx));
     });
     registerAsyncQuestions(ctx);
+    const openThreads = new Set<string>();
+    const requestPrediction = async (threadId: string): Promise<void> => {
+      if (!ctx.settings.predictions) return;
+      const thread = await ctx.threads.get(threadId);
+      if (thread.providerId !== "codex" || thread.environmentId === null)
+        return;
+      const { hostId } = await ctx.environments.get(thread.environmentId);
+      if (hostId === null) return;
+      await ctx.codexPredictionsPredictionRequests.request(hostId, {
+        threadId,
+      });
+    };
+    const predict = (threadId: string): void => {
+      void requestPrediction(threadId).catch((error: unknown) => {
+        ctx.log.warn(`prediction request failed: ${String(error)}`);
+      });
+    };
+    ctx.on("threads/idle", ({ thread }) => {
+      if (openThreads.has(thread.id)) predict(thread.id);
+    });
+    ctx.inject([ComposerPredictions], (child) =>
+      followOpenThreads(child, openThreads, predict),
+    );
 
     ctx.providers.register({
       id: "codex",
@@ -126,11 +157,6 @@ export default definePlugin({
         return {
           memoryEnabled: context.settings.memoryEnabled !== false,
           providerSubagentsEnabled: context.settings.subagentsDisabled !== true,
-          predictNextMessage:
-            context.settings.predictions !== false &&
-            context.promptMode !== "plan" &&
-            Date.now() - (watchedAt.get(context.threadId) ?? 0) <
-              2 * WATCH_INTERVAL_MS,
         };
       },
       extensionKinds: codexExtensionKinds,

@@ -1,16 +1,16 @@
 {
   "name": "bb-plugin-codex-predictions",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Prototype: Codex provider and composer with next-message predictions.",
+  "description": "Run bb threads with Codex.",
   "engines": {
     "bb": ">=0.0",
     "bbPluginSdk": ">=0.6.330"
   },
   "bb": {
-    "name": "Codex + predictions (prototype)",
-    "description": "Prototype: Codex provider and composer with next-message predictions.",
+    "name": "Codex provider with predictions",
+    "description": "Run bb threads with Codex.",
     "branding": {
       "icon": "./icons/codex.svg",
       "experimental_icons": {
@@ -35,8 +35,7 @@
     "test": "vitest run --config vitest.config.ts",
     "typecheck": "tsrs --noEmit",
     "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
-    "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist .",
-    "prepare:bundled": "bb-plugin-build prepare-bundled"
+    "lint": "oxlint --ignore-pattern node_modules --ignore-pattern dist ."
   },
   "devDependencies": {
     "@bb/plugin-build": "workspace:*",
@@ -44,7 +43,6 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^9.6.0",
-    "@types/mdast": "^4.0.4",
     "@types/node": "^22.20.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -63,19 +61,6 @@
     "@bb/shared-ui": "workspace:*",
     "@get-bb/plugin-sdk": "workspace:*",
     "zod": "^4.6.7",
-    "@tiptap/core": "^3.35.1",
-    "@tiptap/extension-blockquote": "^3.35.1",
-    "@tiptap/extension-document": "^3.35.1",
-    "@tiptap/extension-hard-break": "^3.35.1",
-    "@tiptap/extension-mention": "^3.35.1",
-    "@tiptap/extension-paragraph": "^3.35.1",
-    "@tiptap/extension-text": "^3.35.1",
-    "@tiptap/extensions": "^3.35.1",
-    "@tiptap/pm": "^3.35.1",
-    "@tiptap/react": "^3.35.1",
-    "@tiptap/suggestion": "^3.35.1",
-    "nanoid": "^6.0.2",
-    "remark-parse": "^11.0.0",
-    "unified": "^11.0.5"
+    "bb-plugin-composer-predictions": "workspace:*"
   }
 }

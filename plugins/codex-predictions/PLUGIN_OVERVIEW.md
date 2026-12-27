@@ -22,3 +22,9 @@ Start a thread, pick Codex, and let it write and review code in your repository 
 - Install the Codex CLI (`codex`) on the host machine, version 0.136.0 or newer. The plugin can run the npm install for you.
 - Sign in with `codex login` on that machine. A ChatGPT account or an OpenAI API key both work.
 - Usage limits show only for ChatGPT accounts.
+
+## Next message predictions
+
+After a turn, the plugin asks Codex for the message you are likely to send next and shows it in the composer of a thread you have open. The request runs through the thread's own Codex session and leaves its history unchanged. Turn it off with the "Next message predictions" setting.
+
+The prediction prompt comes from [stablyai/orca](https://github.com/stablyai/orca) (`codex-composer-predictions.ts`), used under the MIT License.

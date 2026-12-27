@@ -6,8 +6,7 @@
     "moduleResolution": "bundler",
     "lib": [
       "ES2022",
-      "DOM",
-      "DOM.Iterable"
+      "DOM"
     ],
     "noEmit": true,
     "skipLibCheck": true,

@@ -1,8 +1,13 @@
 import { z } from "zod";
-import { PREDICTION_STATE, predictionStateSchema } from "./predictions.js";
+import {
+  PREDICTION_STATE,
+  predictionSchema,
+} from "bb-plugin-composer-predictions/contract";
 
 export const CODEX_PLUGIN_ID = "codex-predictions";
 
+export const CODEX_PREDICTION_EXTENSION_KIND =
+  `${CODEX_PLUGIN_ID}/${PREDICTION_STATE}` as const;
 export const CODEX_GOAL_EXTENSION_KIND = `${CODEX_PLUGIN_ID}/goal` as const;
 export const CODEX_MACOS_PERMISSION_EXTENSION_KIND =
   `${CODEX_PLUGIN_ID}/macos-permission` as const;
@@ -73,7 +78,7 @@ export type CodexAsyncQuestionState = z.infer<
 
 export const codexExtensionKinds = {
   goal: { state: codexGoalStateSchema },
-  [PREDICTION_STATE]: { state: predictionStateSchema },
+  [PREDICTION_STATE]: { state: predictionSchema },
   "macos-permission": { item: codexMacOsPermissionItemSchema },
   "async-question": { state: codexAsyncQuestionStateSchema },
 } as const;

@@ -12,6 +12,10 @@ import {
   type CodexAiTextResult,
 } from "./ai/host-contract.js";
 import { CodexNativeRoots, resolveCodexNativeRoots } from "./native-roots.js";
+import {
+  PredictionRequests,
+  writePredictionRequest,
+} from "./prediction-requests.js";
 
 export { experimental_providerBridge } from "./bridge/bridge.js";
 
@@ -24,8 +28,14 @@ async function textResult(work: Promise<string>): Promise<CodexAiTextResult> {
 }
 
 export default definePlugin({
-  provides: [CodexAi, CodexNativeRoots],
+  provides: [CodexAi, CodexNativeRoots, PredictionRequests],
   apply(ctx) {
+    ctx.provide(PredictionRequests, {
+      request: async ({ threadId }) => {
+        await writePredictionRequest(ctx.paths.dataDir, threadId);
+        return null;
+      },
+    });
     ctx.provide(CodexNativeRoots, {
       resolveNativeRoots: () =>
         resolveCodexNativeRoots({ homeDir: os.homedir(), env: process.env }),
