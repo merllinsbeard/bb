@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Composer, Interactions } from "@get-bb/plugin";
 import { definePlugin } from "@get-bb/plugin/app";
+import { PredictingComposer } from "./src/PredictingComposer.js";
+import { Predictions } from "./src/predictions.js";
 import type {
   JsonValue,
   PendingInteractionProps,
@@ -283,8 +285,14 @@ function CodexMcpElicitation(props: PendingInteractionProps) {
 }
 
 export default definePlugin({
-  inject: [Composer, Interactions],
+  inject: [Composer, Interactions, Predictions],
   apply(ctx) {
+    ctx.composer.renderer.add({
+      id: "composer",
+      title: "Composer with predictions",
+      description: "bb's composer with your likely next message in grey.",
+      component: PredictingComposer,
+    });
     ctx.interactions.render(asyncQuestion, {
       component: AsyncQuestionInteraction,
       invalid: InvalidAsyncQuestion,

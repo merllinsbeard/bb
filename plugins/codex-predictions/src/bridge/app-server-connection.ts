@@ -62,6 +62,7 @@ interface CodexAppServerRequestArgs<TResult> {
   params?: unknown;
   resultSchema: z.ZodType<TResult>;
   timeoutMs?: number;
+  cancel?: { method: string; signal: AbortSignal };
 }
 
 export interface CodexAppServerConnection {
@@ -382,7 +383,7 @@ export function createCodexAppServerConnection(
       return finalized || stdinFailure !== null;
     },
 
-    request({ method, params, resultSchema, timeoutMs }) {
+    request({ method, params, resultSchema, timeoutMs, cancel }) {
       if (finalized || killStarted) {
         return Promise.reject(
           new CodexAppServerExitedError("codex app-server is not running", {
@@ -421,6 +422,19 @@ export function createCodexAppServerConnection(
         }
         pending.set(id, entry);
         writeLine({ jsonrpc: "2.0", id, method, params });
+        cancel?.signal.addEventListener(
+          "abort",
+          () => {
+            if (!pending.has(id)) return;
+            writeLine({
+              jsonrpc: "2.0",
+              id: nextRequestId++,
+              method: cancel.method,
+              params: { requestId: id },
+            });
+          },
+          { once: true },
+        );
       });
     },
 

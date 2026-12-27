@@ -268,7 +268,7 @@ describe("codex thread lifecycle translation", () => {
         threadId: "",
         providerThreadId: "",
         scope: threadScope(),
-        kind: "provider-codex/goal",
+        kind: "codex-predictions/goal",
         payload: null,
       },
     ]);
@@ -295,7 +295,7 @@ describe("codex thread lifecycle translation", () => {
         threadId: "",
         providerThreadId: "",
         scope: threadScope(),
-        kind: "provider-codex/goal",
+        kind: "codex-predictions/goal",
         payload: {
           objective: "Finish the task",
           status: "active",
@@ -389,7 +389,7 @@ describe("codex item translation", () => {
       threadId: "",
       providerThreadId: "",
       scope: threadScope(),
-      kind: "provider-codex/async-question",
+      kind: "codex-predictions/async-question",
       payload: {
         itemId: "call-1",
         questions: [

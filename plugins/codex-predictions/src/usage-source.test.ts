@@ -69,7 +69,7 @@ it("publishes only its own maintenance providers without a display and only meas
                 {
                   id: "codex",
                   displayName: "Custom",
-                  pluginId: "provider-codex",
+                  pluginId: "codex-predictions",
                 },
                 {
                   id: "another",
@@ -148,7 +148,7 @@ it("forwards validated provider-owned identity and normalization metadata while 
       },
       providers: {
         list: async () => [
-          { id: "codex", displayName: "Custom", pluginId: "provider-codex" },
+          { id: "codex", displayName: "Custom", pluginId: "codex-predictions" },
         ],
       },
       system: {
@@ -224,7 +224,7 @@ it("coalesces concurrent reads and makes a forced refresh wait for a fresh colle
       },
       providers: {
         list: async () => [
-          { id: "codex", displayName: "Custom", pluginId: "provider-codex" },
+          { id: "codex", displayName: "Custom", pluginId: "codex-predictions" },
         ],
       },
       system: { usageLimits: collect },

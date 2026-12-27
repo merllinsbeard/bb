@@ -1029,9 +1029,10 @@ export function PromptBoxInternal({
   compact,
   history,
   voice,
-}: ComposerInput) {
+  prediction,
+}: ComposerInput & { prediction: string | null }) {
   const compactWhen = compact?.when ?? null;
-  const compactPlaceholder = compact?.placeholder;
+  const compactPlaceholder = prediction ?? compact?.placeholder;
   const renderer = useComposerRenderer();
   const rendererRef = useRef(renderer);
   rendererRef.current = renderer;
@@ -1350,9 +1351,8 @@ export function PromptBoxInternal({
       (value.trim().length === 0 &&
         attachments.length === 0 &&
         !pendingUploads?.length));
-  const effectivePlaceholder = showCompactLayout
-    ? compact.placeholder
-    : placeholder;
+  const effectivePlaceholder =
+    prediction ?? (showCompactLayout ? compact.placeholder : placeholder);
   const composerKey = composer.key;
   const composerInputLocked = renderer.inputLocked;
   const composerLayout = showCompactLayout ? "compact" : "expanded";
@@ -3079,6 +3079,13 @@ export function PromptBoxInternal({
     [scheduleRevealEditorSelection],
   );
 
+  const canAcceptPrediction = prediction !== null && composer.isEmpty;
+  const acceptPrediction = useCallback(() => {
+    if (prediction === null) return;
+    composer.replace({ text: prediction, mentions: [] });
+    composer.focus();
+  }, [composer, prediction]);
+
   const handleEditorKeyDown = useCallback(
     (event: KeyboardEvent, isOriginalIPadHardwareEnter = false): boolean => {
       if (isImeComposing(event) || postCompositionKeyDownEvents.has(event)) {
@@ -3163,6 +3170,16 @@ export function PromptBoxInternal({
           }
           return true;
         }
+      }
+
+      if (
+        canAcceptPrediction &&
+        isNonImeKey(event, "Tab") &&
+        !hasArrowNavigationModifier
+      ) {
+        event.preventDefault();
+        acceptPrediction();
+        return true;
       }
 
       if (isNonImeKey(event, "Escape")) {
@@ -3270,6 +3287,8 @@ export function PromptBoxInternal({
       activeSuggestions,
       applyHistoryDraft,
       applyTrigger,
+      acceptPrediction,
+      canAcceptPrediction,
       chooseSuggestion,
       dispatchAppCommandKey,
       handleComposerMenuKeyDown,
@@ -3572,6 +3591,17 @@ export function PromptBoxInternal({
                 inert={showVoiceActionGroup ? true : undefined}
               >
                 <>
+                  {canAcceptPrediction ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Insert suggestion: ${prediction}`}
+                      onClick={acceptPrediction}
+                    >
+                      Tab
+                    </Button>
+                  ) : null}
                   {!showCompactLayout ? <contributions.Actions /> : null}
                   {compactBeforeSend}
                   {!showCompactLayout || showCompactVoiceAction ? (

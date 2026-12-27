@@ -62,7 +62,7 @@ function deltasSent() {
 function goalStatesSent() {
   return deltasSent().flatMap((delta) =>
     delta.kind === "extension.state" &&
-    delta.extensionKind === "provider-codex/goal"
+    delta.extensionKind === "codex-predictions/goal"
       ? [z.object({ status: z.string() }).parse(delta.payload).status]
       : [],
   );

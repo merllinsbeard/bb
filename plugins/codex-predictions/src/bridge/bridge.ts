@@ -65,6 +65,11 @@ import {
   type CodexGoalStatus,
 } from "../extension-kinds.js";
 import {
+  PREDICTION_EXTENSION_KIND,
+  type Prediction,
+} from "../predictions.js";
+import { predictNextMessage } from "./prediction.js";
+import {
   buildCodexInteractiveResult,
   decodeCodexInteractiveRequest,
   extractCodexMacOsPermissionRequest,
@@ -456,7 +461,9 @@ interface ResponseOpenedTurn {
 const codexTurnNotificationPeekSchema = z
   .object({
     threadId: z.string(),
-    turn: z.object({ id: z.string() }).passthrough(),
+    turn: z
+      .object({ id: z.string(), status: z.string().optional() })
+      .passthrough(),
   })
   .passthrough();
 
@@ -510,6 +517,8 @@ interface CodexBridgeSession {
   previousChildExit: Promise<void> | null;
   releasePromise: Promise<void> | null;
   goalStatus: CodexGoalStatus | null;
+  predictNextMessage: boolean;
+  prediction: AbortController | null;
   stopsRequested: number;
   pendingChildRequests: Map<string | number, AbortController>;
 }
@@ -564,6 +573,7 @@ const codexProviderOptionsSchema = z
   .object({
     memoryEnabled: z.boolean().optional(),
     providerSubagentsEnabled: z.boolean().optional(),
+    predictNextMessage: z.boolean().optional(),
     additionalWorkspaceWriteRoots: z.array(z.string()).optional(),
   })
   .passthrough();
@@ -572,6 +582,7 @@ interface DecodedCodexOptions {
   sessionOptions: CodexSessionOptions;
   additionalWorkspaceWriteRoots: string[];
   daybreak: boolean | null;
+  predictNextMessage: boolean;
 }
 
 function decodeCodexOptions(
@@ -592,6 +603,7 @@ function decodeCodexOptions(
     },
     additionalWorkspaceWriteRoots: decoded.additionalWorkspaceWriteRoots ?? [],
     daybreak: requestedDaybreak(options),
+    predictNextMessage: decoded.predictNextMessage === true,
   };
 }
 
@@ -732,6 +744,51 @@ const codexServerRequestResolvedSchema = z
   .object({ requestId: z.union([z.string(), z.number()]) })
   .passthrough();
 
+function sendPrediction(
+  session: CodexBridgeSession,
+  payload: Prediction | null,
+): void {
+  sendThreadDeltas(session, [
+    {
+      kind: "extension.state",
+      extensionKind: PREDICTION_EXTENSION_KIND,
+      payload,
+    },
+  ]);
+}
+
+function clearPrediction(session: CodexBridgeSession): void {
+  if (session.prediction === null) return;
+  session.prediction.abort();
+  session.prediction = null;
+  sendPrediction(session, null);
+}
+
+async function publishPrediction(
+  session: CodexBridgeSession,
+  turnId: string,
+): Promise<void> {
+  if (session.connection === null || session.codexThreadId === null) return;
+  clearPrediction(session);
+  const controller = new AbortController();
+  session.prediction = controller;
+  try {
+    const prediction = await predictNextMessage({
+      connection: session.connection,
+      codexThreadId: session.codexThreadId,
+      turnId,
+      signal: controller.signal,
+    });
+    if (session.prediction !== controller || session.closing) return;
+    sendPrediction(session, prediction);
+  } catch (error) {
+    if (controller.signal.aborted) return;
+    process.stderr.write(
+      `codex prediction failed: ${error instanceof Error ? error.message : String(error)}\n`,
+    );
+  }
+}
+
 async function handleChildNotification(
   bbThreadId: string,
   serial: number,
@@ -808,6 +865,18 @@ async function handleChildNotification(
     if (currentSession(bbThreadId, serial) !== session) return;
   }
   sendThreadDeltas(session, deltas);
+  const turn = codexTurnNotificationPeekSchema.safeParse(params);
+  if (turn.success && turn.data.threadId === session.codexThreadId) {
+    if (method === "turn/started") clearPrediction(session);
+    if (
+      method === "turn/completed" &&
+      turn.data.turn.status === "completed" &&
+      session.predictNextMessage &&
+      session.goalStatus !== "active"
+    ) {
+      void publishPrediction(session, turn.data.turn.id);
+    }
+  }
   for (const delta of deltas) {
     if (delta.kind === "provider.error" && delta.willRetry !== true) {
       emitTerminalAccountErrorHint(session, delta);
@@ -1429,6 +1498,8 @@ async function constructThreadSession(
     previousChildExit: null,
     releasePromise: null,
     goalStatus: existing?.goalStatus ?? null,
+    predictNextMessage: existing?.predictNextMessage ?? false,
+    prediction: null,
     stopsRequested: 0,
   };
   sessionsByBbThreadId.set(args.threadId, session);
@@ -1706,6 +1777,8 @@ function registerResumableSession(session: CodexBridgeSession): void {
     previousChildExit: null,
     releasePromise: null,
     goalStatus: session.goalStatus,
+    predictNextMessage: session.predictNextMessage,
+    prediction: null,
     stopsRequested: 0,
   });
 }
@@ -2263,6 +2336,8 @@ async function handleTurnStart(
 
   const input: PromptInput[] = params.input;
   const decoded = decodeCodexOptions(params.options);
+  session.predictNextMessage = decoded.predictNextMessage;
+  clearPrediction(session);
 
   const prepared = session.translator.prepareTurnStart({
     clientRequestId: params.clientRequestId,

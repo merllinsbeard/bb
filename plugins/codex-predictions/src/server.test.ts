@@ -8,7 +8,7 @@ import { expect, it } from "vitest";
 import codexPlugin from "../server.js";
 
 const HOST = {
-  pluginId: "provider-codex",
+  pluginId: "codex-predictions",
   experimental_declaredIconNames: ["ultrafast"],
 };
 

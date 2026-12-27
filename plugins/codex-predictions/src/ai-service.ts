@@ -23,10 +23,10 @@ const RETRY_WITH_NEXT_MODEL: ReadonlySet<CodexAiFailureCode> = new Set([
 ]);
 
 export function createCodexAiService({
-  providerCodexAi: host,
+  codexPredictionsAi: host,
   system,
 }: {
-  readonly providerCodexAi: Client<typeof CodexAi>;
+  readonly codexPredictionsAi: Client<typeof CodexAi>;
   readonly system: Client<typeof System>;
 }): AiServiceDeclaration {
   async function primaryHostId(): Promise<string | null> {

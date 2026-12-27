@@ -459,7 +459,7 @@ describe("Computer Use elicitation responses", () => {
       buildCodexInteractiveResponse({
         ...args,
         payload: {
-          kind: "provider-codex/other-interaction",
+          kind: "codex-predictions/other-interaction",
           title: permission.message,
           data: permission,
         },

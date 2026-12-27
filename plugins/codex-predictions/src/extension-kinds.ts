@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PREDICTION_STATE, predictionStateSchema } from "./predictions.js";
 
 export const CODEX_PLUGIN_ID = "codex-predictions";
 
@@ -72,6 +73,7 @@ export type CodexAsyncQuestionState = z.infer<
 
 export const codexExtensionKinds = {
   goal: { state: codexGoalStateSchema },
+  [PREDICTION_STATE]: { state: predictionStateSchema },
   "macos-permission": { item: codexMacOsPermissionItemSchema },
   "async-question": { state: codexAsyncQuestionStateSchema },
 } as const;

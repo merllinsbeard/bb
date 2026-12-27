@@ -21,7 +21,7 @@ function questionRow(seq: number, title = "Choose a, b, or c.") {
     scope: { kind: "thread" },
     type: "thread/extensionState/updated",
     data: {
-      kind: "provider-codex/async-question",
+      kind: "codex-predictions/async-question",
       payload: {
         itemId: `call-${seq}`,
         questions: [{ title, options: ["a", "b", "c"] }],
@@ -33,7 +33,7 @@ function questionRow(seq: number, title = "Choose a, b, or c.") {
 async function createHost(
   rows: ReturnType<typeof questionRow>[],
 ): Promise<FakePluginHost> {
-  const host = createFakePluginHost({ pluginId: "provider-codex" });
+  const host = createFakePluginHost({ pluginId: "codex-predictions" });
   host.harness.sdk.stub(
     "threads.events.list",
     async (args: { afterSeq: string }) =>

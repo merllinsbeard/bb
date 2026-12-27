@@ -35,7 +35,7 @@ it("surfaces a standard elicitation from another MCP server", () => {
     requestId: 41,
     turnId: "turn-1",
     payload: {
-      kind: "provider-codex/mcp-elicitation",
+      kind: "codex-predictions/mcp-elicitation",
       data: { kind: "form", serverName: "travel" },
     },
   });
@@ -180,7 +180,7 @@ it("surfaces a native Computer Use app permission request", () => {
     providerThreadId: computerUseElicitation.params.threadId,
     turnId: null,
     payload: {
-      kind: "provider-codex/mcp-elicitation",
+      kind: "codex-predictions/mcp-elicitation",
       title: "Allow Codex to use Calculator?",
       data: {
         kind: "computer_use",

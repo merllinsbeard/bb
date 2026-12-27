@@ -13,14 +13,23 @@ import { createCodexAiService } from "./src/ai-service.js";
 import { registerAsyncQuestions } from "./src/async-questions.js";
 import { codexExtensionKinds } from "./src/extension-kinds.js";
 import { CODEX_NATIVE_ROOTS_DECLARATION } from "./src/native-roots.js";
+import { Predictions, WATCH_INTERVAL_MS } from "./src/predictions.js";
 import { UsageSource } from "./src/usage-contract.js";
 import { createUsageSource } from "./src/usage-source.js";
 
 export default definePlugin({
   inject: [CodexAi, Hosts, Interactions, Providers, Storage, System, Threads],
   optional: [AiServices],
-  provides: [UsageSource],
+  provides: [UsageSource, Predictions],
   settings: {
+    predictions: {
+      type: "boolean",
+      label: "Next message predictions",
+      description:
+        "Suggest your next message in the open Codex thread. Uses your Codex limits.",
+      default: true,
+      live: true,
+    },
     memoryEnabled: {
       type: "boolean",
       label: "Codex memory",
@@ -39,6 +48,13 @@ export default definePlugin({
     },
   },
   apply(ctx) {
+    const watchedAt = new Map<string, number>();
+    ctx.provide(Predictions, {
+      watch: async ({ threadId }) => {
+        watchedAt.set(threadId, Date.now());
+        return null;
+      },
+    });
     ctx.provide(UsageSource, createUsageSource(ctx));
     ctx.inject([AiServices], ({ aiServices }) => {
       aiServices.register(createCodexAiService(ctx));
@@ -110,6 +126,11 @@ export default definePlugin({
         return {
           memoryEnabled: context.settings.memoryEnabled !== false,
           providerSubagentsEnabled: context.settings.subagentsDisabled !== true,
+          predictNextMessage:
+            context.settings.predictions !== false &&
+            context.promptMode !== "plan" &&
+            Date.now() - (watchedAt.get(context.threadId) ?? 0) <
+              2 * WATCH_INTERVAL_MS,
         };
       },
       extensionKinds: codexExtensionKinds,
