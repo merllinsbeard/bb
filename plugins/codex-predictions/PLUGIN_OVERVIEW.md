@@ -28,3 +28,5 @@ Start a thread, pick Codex, and let it write and review code in your repository 
 After a turn, the plugin asks Codex for the message you are likely to send next and shows it in the composer of a thread you have open. The request runs through the thread's own Codex session and leaves its history unchanged. Turn it off with the "Next message predictions" setting.
 
 The prediction prompt comes from [stablyai/orca](https://github.com/stablyai/orca) (`codex-composer-predictions.ts`), used under the MIT License.
+
+This copy does not offer voice transcription, so installing it does not take dictation over from another plugin.

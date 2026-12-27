@@ -49,6 +49,17 @@ running() {
   done
 }
 
+codex_writes() {
+  "$BB" settings ai-services show --json | python3 -c '
+import json, sys
+for task, choice in json.load(sys.stdin)["selections"].items():
+    if choice.get("pluginId") in ("provider-codex", "codex-predictions"):
+        print(task)' |
+    while read -r task; do
+      "$BB" settings ai-services set "$task" codex >/dev/null
+    done
+}
+
 app_version() { "$BB" --version; }
 
 answers() {
@@ -99,6 +110,7 @@ off() {
     [ -z "${BUILTIN[$fork]:-}" ] || "$BB" plugin enable "${BUILTIN[$fork]}" >/dev/null
   done
   running provider-codex provider-claude-code
+  codex_writes
   echo "built-in plugins are back"
 }
 
@@ -118,6 +130,7 @@ on() {
       return 1
     fi
   done
+  codex_writes
   app_version >"$STATE/on"
   echo "predictions are on"
 }

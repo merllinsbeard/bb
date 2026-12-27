@@ -65,7 +65,8 @@ export default definePlugin({
   apply(ctx) {
     ctx.provide(UsageSource, createUsageSource(ctx));
     ctx.inject([AiServices], ({ aiServices }) => {
-      aiServices.register(createCodexAiService(ctx));
+      const { transcribe: _voice, ...writing } = createCodexAiService(ctx);
+      aiServices.register(writing);
     });
     registerAsyncQuestions(ctx);
     const openThreads = new Set<string>();
